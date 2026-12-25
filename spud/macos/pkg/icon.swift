@@ -1,4 +1,4 @@
-// Makes icon.icns from the picture in icon.webp, after a change to it:
+// Makes icon.icns from the picture in assets/spud.png, after a change to it:
 //
 //   swift spud/macos/pkg/icon.swift
 import AppKit
@@ -7,7 +7,8 @@ let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
 let set = FileManager.default.temporaryDirectory
     .appendingPathComponent("spud-\(getpid()).iconset")
 try FileManager.default.createDirectory(at: set, withIntermediateDirectories: true)
-let picture = NSBitmapImageRep(data: try Data(contentsOf: folder.appendingPathComponent("icon.webp")))!
+let source = folder.appendingPathComponent("../../../assets/spud.png").standardized
+let picture = NSBitmapImageRep(data: try Data(contentsOf: source))!
 let whole = CGFloat(picture.pixelsWide)
 // The part with the potato and the wave, counted from the lower left: in a
 // list the icon is tiny.

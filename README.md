@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/spud.png" width="280" alt="A smiling potato in red shorts, riding a wave on a surfboard">
+</p>
+
 # spud
 
 A small daemon that reads the accelerometer, gyroscope, light sensor and lid
@@ -7,6 +11,26 @@ memory. The memory is laid out as in
 (macimu), so that Python programs written for that can read it. macimu is also
 where we learned how to reach these sensors.
 
+## Install
+
+**[Download the installer](https://github.com/lloesche/apple-silicon-accelerometer-rust/releases/latest)**
+(`spud-VERSION.pkg`) and open it. It is signed, and notarised by Apple.
+
+`spud` then runs in the background, from every login on; System Settings lists
+it as "spud (SPU Daemon)" under Login Items. To see what the sensors feel, type
+this in Terminal:
+
+    spud-top
+
+`sudo spud-uninstall` removes it all.
+
+The installer asks for an administrator, because it installs for the whole Mac.
+`spud` itself runs as your user if that can read the sensors. If only root can,
+it runs as root, and its clients then need `sudo`. If nobody can, nothing is
+installed.
+
+## Building it yourself
+
     make
     target/release/spud
 
@@ -14,7 +38,7 @@ It runs until Ctrl-C. `--decimation N` keeps one motion report in N (8 unless
 given, about 100 samples a second). On an M4 Max with macOS 27.3 it does not
 need root; where macOS refuses the sensors, try `sudo`.
 
-## Running it all the time
+### Running it all the time
 
     make install
 
@@ -29,23 +53,19 @@ Items. The program goes to `~/.local/bin/spud`, the log to
 stops it and removes these files. Only one user's `spud` can share the sensors
 at a time.
 
-## An installer for other Macs
+### Building the installer
 
     make pkg
 
 makes `target/release/spud-VERSION.pkg`, with `spud` and `spud-top`. On the Mac
-it is opened on, it first tries whether the user can read the sensors, by
-having macOS start `spud --check` as it would start the service. If that
-works, `spud` runs as the user, from every login on. If it takes root, it tries
-again as root, and `spud` runs as root; its clients then need `sudo`. If nobody
-can read the sensors, nothing is installed. `sudo spud-uninstall` removes it all.
+it is opened on, it finds out whether the user can read the sensors, or only
+root, by having macOS start `spud --check` as it would start the service.
 
 The package has the daemon in a small app without a window, "spud (SPU Daemon)".
-That way System Settings lists it by that name under Login Items, and not by the
-name of whoever signed it.
+That way System Settings lists it by that name, and not by the name of whoever
+signed it.
 
-The installer itself asks for an administrator, because it installs for the
-whole Mac. It does not go over a `make install`: run `make uninstall` first.
+It does not go over a `make install`: run `make uninstall` first.
 
 Other people's Macs refuse a downloaded installer that is not signed and
 checked by Apple. That takes a paid Apple Developer account and its two
@@ -54,7 +74,7 @@ name them.
 
 ## The dashboard
 
-    target/release/spud-top
+    spud-top
 
 shows live how the Mac leans, moves and turns, how often a second it swings,
 the bumps it felt, the angle of the lid, and the light. `q` quits. An ordinary
