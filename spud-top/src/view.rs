@@ -194,7 +194,8 @@ fn canvas<F: Fn(&mut canvas::Context)>(
         .paint(paint)
 }
 
-/// A spirit level seen from above. The rim is at 10 degrees.
+/// A ball on the keyboard, seen from above: it rolls to the lower side. The
+/// rim is at 10 degrees.
 fn level(frame: &mut Frame, area: Rect, motion: &Motion) {
     let Some(lean) = motion.lean() else {
         return nothing_yet(frame, area);
@@ -207,7 +208,7 @@ fn level(frame: &mut Frame, area: Rect, motion: &Motion) {
     .areas(area);
     let (x, y) = (lean.x / 10.0, lean.y / 10.0);
     let inward = x.hypot(y).max(1.0);
-    let bubble = if lean.total < 1.0 {
+    let ball = if lean.total < 1.0 {
         Color::Green
     } else {
         Color::Yellow
@@ -225,7 +226,7 @@ fn level(frame: &mut Frame, area: Rect, motion: &Motion) {
                 x: x / inward,
                 y: y / inward,
                 radius,
-                color: bubble,
+                color: ball,
             });
         }
     });
