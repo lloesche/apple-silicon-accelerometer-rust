@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<installer-gui-script minSpecVersion="2">
+	<title>spud</title>
+	<options customize="never" require-scripts="true" hostArchitectures="arm64" rootVolumeOnly="true"/>
+	<volume-check>
+		<allowed-os-versions><os-version min="11.0"/></allowed-os-versions>
+	</volume-check>
+	<!-- Says so before anything else where there are no sensors at all. The
+	     scripts find out whether they can be read. -->
+	<installation-check script="has_sensors()"/>
+	<script><![CDATA[
+function has_sensors() {
+	var found = system.ioregistry.matchingClass("AppleSPUHIDDevice");
+	if (found && found.length > 0) return true;
+	my.result.type = "Fatal";
+	my.result.title = "No sensors";
+	my.result.message = "This Mac does not have the sensors that spud reads.";
+	return false;
+}
+	]]></script>
+	<welcome file="welcome.html"/>
+	<license file="LICENSE"/>
+	<conclusion file="conclusion.html"/>
+	<choices-outline><line choice="spud"/></choices-outline>
+	<choice id="spud" title="spud"><pkg-ref id="local.spud.pkg"/></choice>
+	<pkg-ref id="local.spud.pkg" version="VERSION">component.pkg</pkg-ref>
+</installer-gui-script>

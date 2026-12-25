@@ -1,0 +1,8 @@
+#!/bin/bash
+# Stops spud and removes all that its package installed.
+set -euo pipefail
+. "/Library/Application Support/spud/lib.sh"
+
+[ "$(id -u)" -eq 0 ] || fail "this needs root: sudo spud-uninstall"
+remove_all
+echo "spud is stopped and removed"

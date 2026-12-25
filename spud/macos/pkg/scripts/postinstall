@@ -1,0 +1,13 @@
+#!/bin/bash
+# Run by the installer, as root, once the files are in place: starts spud as
+# the user if that is enough, or as root. Asks again rather than have
+# preinstall leave a note: this is now the installed program.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+. "$here/lib.sh"
+
+link_programs
+way="$(find_way "$home/spud")"
+[ -n "$way" ] || fail "the sensors cannot be read any more; sudo spud-uninstall removes spud"
+start_service "$way" "$here/service.plist"
+echo "spud: runs, as a $way"

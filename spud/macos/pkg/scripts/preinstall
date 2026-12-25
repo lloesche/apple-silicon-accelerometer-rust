@@ -1,0 +1,11 @@
+#!/bin/bash
+# Run by the installer, as root, before it copies anything. If this fails,
+# nothing is installed.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+. "$here/lib.sh"
+
+[ "${3:-/}" = / ] || fail "spud can only be installed on the disk this Mac started from"
+refuse_others
+way="$(find_way "$here/spud")"
+[ -n "$way" ] || fail "this Mac's sensors cannot be read, not even as root: nothing is installed"

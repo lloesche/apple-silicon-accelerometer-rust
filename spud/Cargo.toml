@@ -1,0 +1,11 @@
+[package]
+name = "spud"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+license = "MIT"
+description = "Shares the motion, light and lid sensors of Apple Silicon Macs in memory that macimu's Python code can read"
+
+[dependencies]
+# Shared memory, signals and the Mach clock.
+libc = "0.2"

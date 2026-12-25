@@ -1,0 +1,8 @@
+# The daemon that reads the sensors, and the memory it shares them in, are
+# in spud/, the dashboard that shows them is in spud-top/.
+[workspace]
+members = ["spud", "spud-top"]
+resolver = "3"
+
+[workspace.package]
+rust-version = "1.100"

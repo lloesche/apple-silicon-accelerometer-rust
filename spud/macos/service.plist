@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- spud as a login service. service.sh fills in what is empty: launchd
+     wants whole paths. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string></string>
+	<key>ProgramArguments</key>
+	<array/>
+	<key>StandardErrorPath</key>
+	<string></string>
+	<key>RunAtLoad</key>
+	<true/>
+	<!-- Started again after a crash or an error, once a minute at most. -->
+	<key>KeepAlive</key>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
+	<key>ThrottleInterval</key>
+	<integer>60</integer>
+</dict>
+</plist>
