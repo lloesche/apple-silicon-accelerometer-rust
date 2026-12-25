@@ -200,7 +200,8 @@ remove_all() {
 	done
 	remove_old
 	rm -rf "${home:?}/${bundle:?}"
-	rm -f "${home:?}/spud-top" "${home:?}/spud-uninstall" "${home:?}/lib.sh"
+	rm -f "${home:?}/spud-top" "${home:?}/spud-uninstall" "${home:?}/lib.sh" \
+		"${home:?}/THIRD-PARTY-LICENSES.txt"
 	# Stays if somebody put something else in it.
 	rmdir "$home" 2>/dev/null || true
 	pkgutil --forget "$package" >/dev/null 2>&1 || true

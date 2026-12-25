@@ -43,6 +43,7 @@ unpack() {
 	cp "$macos/pkg/Info.plist" "$home/$bundle/Contents"
 	cp "$macos/pkg/scripts/lib.sh" "$macos/pkg/spud-uninstall" "$home"
 	cp "$spud" "$home/spud-top"
+	echo MIT >"$home/THIRD-PARTY-LICENSES.txt"
 }
 
 # A program that answers like spud on another Mac.

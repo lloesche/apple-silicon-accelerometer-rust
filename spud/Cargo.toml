@@ -1,6 +1,6 @@
 [package]
 name = "spud"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2021"
 rust-version.workspace = true
 license = "MIT"
@@ -9,3 +9,7 @@ description = "Shares the motion, light and lid sensors of Apple Silicon Macs in
 [dependencies]
 # Shared memory, signals and the Mach clock.
 libc = "0.2"
+# What the programs that connect are sent.
+serde_json = "1"
+# How they are sent it: WebSockets.
+tungstenite = { version = "0.30.0", default-features = false, features = ["handshake"] }

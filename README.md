@@ -80,7 +80,101 @@ shows live how the Mac leans, moves and turns, how often a second it swings,
 the bumps it felt, the angle of the lid, and the light. `q` quits. An ordinary
 terminal of 80 by 24 has room for everything.
 
+## Using it in your app
+
+Your app can connect to `spud`, also from the App Sandbox, and so from the Mac
+App Store. There it needs *Outgoing Connections (Client)*
+(`com.apple.security.network.client`). The libraries connect by themselves, now
+or when `spud` is there, so it can be optional.
+
+The pull is the direction in which a ball on the Mac would roll, in g: x to the
+right, y to the screen, z up.
+
+### Swift and Objective-C
+
+In Xcode, *File > Add Package Dependencies* with the address of this repository
+adds `SpudKit`.
+
+```swift
+import SpudKit
+
+let spud = Spud()  // keep it
+
+// Whenever you draw; nil without spud:
+if let pull = spud.pull { roll(pull.x, pull.y) }
+
+// Or everything, about 100 times a second:
+for await reading in spud.readings { print(reading) }
+```
+
+There are also `turning`, `light`, `lid` and `state`. It is the same in
+Objective-C, with `spud.pull.x` and so on:
+
+```objc
+@import SpudKit;
+
+Spud *spud = [Spud new];
+if (spud.pull) roll(spud.pull.x, spud.pull.y);
+```
+
+### Rust
+
+```toml
+[dependencies]
+spud = { git = "https://github.com/lloesche/apple-silicon-accelerometer-rust" }
+```
+
+```rust
+let mut spud = spud::client::Client::new();
+
+// Once a frame; it does not wait for spud.
+spud.poll();
+if let Some([x, y, _]) = spud.pull() {
+    roll(x, y);
+}
+```
+
+### Anything else
+
+`spud` is a WebSocket server at `ws://127.0.0.1:47783`. Connect and listen; there
+is nothing to send. About 100 times a second comes a line of JSON with what all
+sensors said last:
+
+```json
+{"time":219399.2466,"pull":[0,-0.3071,-0.95],"turning":[0.18,0,0],"light":120.5,"colors":[1,2,3,4],"lid":110}
+```
+
+| | |
+|---|---|
+| `time` | of the newest value, in seconds since the Mac started, without sleep |
+| `pull` | x, y, z in g |
+| `turning` | about x, y, z, in degrees a second |
+| `light` | in lux |
+| `colors` | four channels of the light sensor; which is which is not known |
+| `lid` | how far the lid is open, in degrees |
+
+The light and the lid are measured less often, and repeat until then. What a Mac
+has no sensor for is not in it. Leave out what you do not know: later versions may
+have more.
+
+It works in a web page too, if that page is from this Mac:
+
+```js
+const spud = new WebSocket('ws://127.0.0.1:47783');
+spud.onmessage = ({ data }) => {
+  const { pull } = JSON.parse(data);
+  if (pull) roll(pull[0], pull[1]);
+};
+```
+
+Browsers say which site a page is from, and `spud` refuses all but `localhost`
+and loopback addresses. Every program on this Mac can connect, other users' too,
+but nothing from the network. If `spud` runs as root, it does not listen.
+
 ## Reading from Python
+
+This is the other way, for programs outside the App Sandbox: the shared memory.
+
 
 macimu's `shm_read_*` and `shm_snap_read` functions work unchanged. The memory
 is for the user who runs `spud`, and for root: if `spud` runs with `sudo`, so
@@ -122,4 +216,5 @@ The layout is described in [layout.rs](spud/src/layout.rs).
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). The installer puts the licenses of the libraries in
+it next to the programs, in `/Library/Application Support/spud`.

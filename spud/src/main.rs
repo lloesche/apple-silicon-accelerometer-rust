@@ -1,5 +1,8 @@
 //! `spud`: reads the sensors and shares them until it is told to stop.
 
+#[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+compile_error!("spud reads sensors that only Apple Silicon Macs have");
+
 use std::io::ErrorKind;
 use std::num::NonZeroU32;
 use std::process::ExitCode;
@@ -10,6 +13,8 @@ use spud::board::{Board, DECIMATION, NAME};
 use spud::check::{check, Verdict, SILENCE};
 use spud::iokit::Sensors;
 use spud::sensor::Sensor;
+use spud::server::Server;
+use spud::wire::PORT;
 
 const HELP: &str = "\
 Shares this Mac's motion, light and lid sensors with other programs.
@@ -25,7 +30,8 @@ Usage: spud [--decimation N]
   --version        the version
 
 It runs until Ctrl-C. Programs of the same user, and root's, can read from
-it. If macOS refuses the sensors, try sudo.";
+its memory. Every program on this Mac can connect to it, but not if it runs
+as root. If macOS refuses the sensors, try sudo.";
 
 static STOP: AtomicBool = AtomicBool::new(false);
 
@@ -39,9 +45,7 @@ fn main() -> ExitCode {
     let ran = parse(std::env::args().skip(1)).and_then(|command| match command {
         Command::Run { decimation } => run(decimation),
         Command::Check => {
-            // SAFETY: only returns a number.
-            let root = unsafe { libc::geteuid() } == 0;
-            let verdict = check(root, |line| eprintln!("{line}"));
+            let verdict = check(is_root(), |line| eprintln!("{line}"));
             println!("{verdict}");
             match verdict {
                 Verdict::Works => Ok(()),
@@ -106,6 +110,12 @@ fn run(decimation: NonZeroU32) -> Result<(), String> {
     })?;
     eprintln!("spud: sharing the sensors (Ctrl-C stops)");
 
+    // As root it may read what macOS keeps from everybody else, so that is
+    // not for every program to have.
+    let mut server: Option<Server> = None;
+    let mut wanted = !is_root();
+    let mut told = false;
+
     let mut silent: Vec<Sensor> = outcomes
         .iter()
         .filter(|(sensor, opened)| opened.is_ok() && sensor.is_motion())
@@ -116,10 +126,29 @@ fn run(decimation: NonZeroU32) -> Result<(), String> {
     while !STOP.load(Ordering::Relaxed) {
         if let Some(report) = sensors.next(Duration::from_millis(500)) {
             silent.retain(|sensor| *sensor != report.sensor);
-            board.post(&report);
+            if board.post(&report) {
+                if let Some(server) = &mut server {
+                    server.post(&report);
+                }
+            }
+        }
+        if wanted {
+            wanted = false;
+            match Server::open(PORT) {
+                Ok(opened) => server = Some(opened),
+                Err(error) if !told => {
+                    told = true;
+                    eprintln!("spud: programs cannot connect to port {PORT} yet: {error}");
+                }
+                Err(_) => {}
+            }
+        }
+        if let Some(server) = &mut server {
+            server.tend();
         }
         if mended.elapsed() >= Duration::from_secs(1) {
             mended = Instant::now();
+            wanted = server.is_none() && !is_root();
             match board.mend() {
                 Ok(names) => names
                     .iter()
@@ -137,6 +166,11 @@ fn run(decimation: NonZeroU32) -> Result<(), String> {
     }
     eprintln!("spud: stopped");
     Ok(())
+}
+
+fn is_root() -> bool {
+    // SAFETY: only returns a number.
+    unsafe { libc::geteuid() == 0 }
 }
 
 fn stop_on_signals() {

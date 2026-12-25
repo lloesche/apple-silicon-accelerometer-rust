@@ -66,6 +66,24 @@ pub struct Report {
 /// The length of a light report, which is shared whole.
 pub const LIGHT_REPORT: usize = 122;
 
+/// The strength of the light in a light report, in lux. `None` for a report
+/// of another length.
+pub fn lux(bytes: &[u8]) -> Option<f32> {
+    let bytes: &[u8; LIGHT_REPORT] = bytes.try_into().ok()?;
+    Some(f32::from_le_bytes([
+        bytes[40], bytes[41], bytes[42], bytes[43],
+    ]))
+}
+
+/// The four colour channels of a light report: bare numbers, nobody has said
+/// which is which. `None` for a report of another length.
+pub fn colors(bytes: &[u8]) -> Option<[u32; 4]> {
+    let bytes: &[u8; LIGHT_REPORT] = bytes.try_into().ok()?;
+    Some([20, 24, 28, 32].map(|at: usize| {
+        u32::from_le_bytes([bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]])
+    }))
+}
+
 /// The x, y and z of an accelerometer or gyroscope report: 65536 is 1 g,
 /// or 1 degree a second. `None` for a report of another kind.
 pub fn motion(bytes: &[u8]) -> Option<[i32; 3]> {
@@ -105,6 +123,18 @@ mod tests {
         assert_eq!(lid_angle(&[1, 90, 0, 7]), Some(90.0));
         assert_eq!(lid_angle(&[2, 90, 0]), None);
         assert_eq!(lid_angle(&[1, 90]), None);
+    }
+
+    #[test]
+    fn the_light_is_a_number_in_a_whole_report() {
+        let mut report = [0xAA; LIGHT_REPORT];
+        report[40..44].copy_from_slice(&120.5f32.to_le_bytes());
+        assert_eq!(lux(&report), Some(120.5));
+        for (i, at) in [20, 24, 28, 32].into_iter().enumerate() {
+            report[at..at + 4].copy_from_slice(&(i as u32 + 7).to_le_bytes());
+        }
+        assert_eq!(colors(&report), Some([7, 8, 9, 10]));
+        assert_eq!(lux(&report[1..]), None);
     }
 
     #[test]

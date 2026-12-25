@@ -13,6 +13,8 @@
 #   make test                     every test. They need python3, and macimu
 #                                 next to this folder (see README.md): the
 #                                 memory is checked with its Python code
+#   make test-swift               the tests of the Swift library. They need
+#                                 Xcode
 #   make test-sensors             reads the real sensors with spud and with
 #                                 macimu's Python code at the same time,
 #                                 and compares them (SUDO=sudo where macOS
@@ -32,7 +34,11 @@ RELEASE := $(TARGET_DIR)/release
 
 PYTHON ?= python3
 
-.PHONY: all spud spud-top install uninstall pkg test test-sensors test-pkg lint clean
+# The programs name the source files they are from. This leaves out the folders
+# those are in on this Mac, which name the user.
+export RUSTFLAGS += --remap-path-prefix=$(or $(CARGO_HOME),$(HOME)/.cargo)=cargo --remap-path-prefix=$(CURDIR)=.
+
+.PHONY: all spud spud-top install uninstall pkg test test-swift test-sensors test-pkg lint clean
 
 all: spud spud-top
 
@@ -56,6 +62,9 @@ pkg: spud spud-top
 
 test:
 	$(CARGO) test --release --locked --workspace --no-fail-fast
+
+test-swift:
+	swift test
 
 # Python by its path: sudo may find another one by the name.
 test-sensors: spud

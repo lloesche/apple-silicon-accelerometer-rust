@@ -58,33 +58,21 @@ impl Board {
         })
     }
 
-    /// Shares a report. Those that are not a measurement are left out.
-    pub fn post(&mut self, report: &Report) {
+    /// Shares a report, and says whether it did: those that are not a
+    /// measurement are left out, and most of the motion ones.
+    pub fn post(&mut self, report: &Report) -> bool {
         let (bytes, time) = (report.bytes.as_slice(), report.time);
         match report.sensor {
-            Sensor::Accelerometer => {
-                if let Some(axes) =
-                    sensor::motion(bytes).filter(|_| self.accelerometer_pace.keeps())
-                {
-                    self.accelerometer.put(&Sample { axes, time });
-                }
-            }
-            Sensor::Gyroscope => {
-                if let Some(axes) = sensor::motion(bytes).filter(|_| self.gyroscope_pace.keeps()) {
-                    self.gyroscope.put(&Sample { axes, time });
-                }
-            }
-            Sensor::Light => {
-                if let Ok(whole) = bytes.try_into() {
-                    self.light.put(whole);
-                }
-            }
-            Sensor::Lid => {
-                if let Some(angle) = sensor::lid_angle(bytes) {
-                    self.lid.put(&angle.to_le_bytes());
-                }
-            }
+            Sensor::Accelerometer => sensor::motion(bytes)
+                .filter(|_| self.accelerometer_pace.keeps())
+                .map(|axes| self.accelerometer.put(&Sample { axes, time })),
+            Sensor::Gyroscope => sensor::motion(bytes)
+                .filter(|_| self.gyroscope_pace.keeps())
+                .map(|axes| self.gyroscope.put(&Sample { axes, time })),
+            Sensor::Light => bytes.try_into().ok().map(|whole| self.light.put(whole)),
+            Sensor::Lid => sensor::lid_angle(bytes).map(|angle| self.lid.put(&angle.to_le_bytes())),
         }
+        .is_some()
     }
 
     /// Puts segments whose name is gone up again; to be called about once

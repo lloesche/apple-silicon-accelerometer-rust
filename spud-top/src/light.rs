@@ -2,12 +2,9 @@
 
 use std::time::{Duration, Instant};
 
-use spud::sensor::LIGHT_REPORT;
+use spud::sensor::{self, LIGHT_REPORT};
 
 use crate::history::History;
-
-/// Where a report has the light's strength.
-const LUX: usize = 40;
 
 /// The light now, and over the last minutes.
 #[derive(Debug, Default)]
@@ -22,8 +19,7 @@ pub struct Light {
 impl Light {
     /// Takes the sensor's latest report.
     pub fn take(&mut self, report: &[u8; LIGHT_REPORT]) {
-        let bytes = std::array::from_fn(|i| report[LUX + i]);
-        self.lux = Some(f32::from_le_bytes(bytes));
+        self.lux = sensor::lux(report);
     }
 
     /// To be called often: notes the light once a second.

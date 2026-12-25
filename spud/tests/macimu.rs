@@ -245,11 +245,15 @@ fn a_reader_gets_each_sample_once_and_after_a_long_break_the_latest() {
     // Round the ring twice, in steps that do not divide it.
     let mut next = 2;
     while next < 17_000 {
-        (next..next + 900).for_each(|n| board.post(&numbered(n)));
+        (next..next + 900).for_each(|n| {
+            board.post(&numbered(n));
+        });
         assert_eq!(read(), (next..next + 900).collect::<Vec<_>>());
         next += 900;
     }
-    (next..next + 9000).for_each(|n| board.post(&numbered(n)));
+    (next..next + 9000).for_each(|n| {
+        board.post(&numbered(n));
+    });
     assert_eq!(read(), (next + 5000..next + 9000).collect::<Vec<_>>());
     assert!(read().is_empty());
 }

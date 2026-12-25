@@ -40,12 +40,13 @@ done
 cp "$here/icon.icns" "$app/Contents/Resources"
 cp "$built/spud" "$app/Contents/MacOS"
 cp "$built/spud-top" "$here/spud-uninstall" "$here/scripts/lib.sh" "$home"
+(cd "$here/../../.." && python3 spud/macos/pkg/licenses.py) >"$home/THIRD-PARTY-LICENSES.txt"
 # The scripts try spud before and after it is installed. Theirs is a bare one:
 # the app's is only valid inside the app.
 cp "$built/spud" "$here"/scripts/{lib.sh,preinstall,postinstall} "$here/../service.plist" "$scripts"
 chmod 755 "$home" "$app" "$app/Contents" "$app/Contents"/{MacOS,Resources} "$app/Contents/MacOS/spud" \
 	"$home"/{spud-top,spud-uninstall} "$scripts"/{spud,preinstall,postinstall}
-chmod 644 "$home/lib.sh" "$app/Contents/Info.plist" "$app/Contents/Resources/icon.icns"
+chmod 644 "$home/lib.sh" "$home/THIRD-PARTY-LICENSES.txt" "$app/Contents/Info.plist" "$app/Contents/Resources/icon.icns"
 
 # sign IDENTIFIER PATH: with "-", for this Mac only, unless told as whom.
 sign() {
