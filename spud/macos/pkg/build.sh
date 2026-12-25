@@ -30,33 +30,51 @@ fi
 # macOS clears the temporary folder by itself.
 work="$(mktemp -d "${TMPDIR:-/tmp}/spud-pkg.XXXXXX")"
 home="$work/spud" scripts="$work/scripts" resources="$work/resources"
-mkdir -p "$home" "$scripts" "$resources"
+app="$home/spud (SPU Daemon).app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$scripts" "$resources"
 
-cp "$built/spud" "$built/spud-top" "$here/spud-uninstall" "$here/scripts/lib.sh" "$home"
-for name in spud spud-top; do
-	if [ -n "${SIGN_PROGRAM:-}" ]; then
-		codesign --force --options runtime --timestamp \
-			--identifier "local.$name" --sign "$SIGN_PROGRAM" "$home/$name"
-	fi
-	codesign --verify --strict "$home/$name"
+cp "$here/Info.plist" "$app/Contents"
+for key in CFBundleShortVersionString CFBundleVersion; do
+	plutil -replace "$key" -string "$version" "$app/Contents/Info.plist"
 done
-chmod 755 "$home" "$home"/{spud,spud-top,spud-uninstall}
-chmod 644 "$home/lib.sh"
+cp "$here/icon.icns" "$app/Contents/Resources"
+cp "$built/spud" "$app/Contents/MacOS"
+cp "$built/spud-top" "$here/spud-uninstall" "$here/scripts/lib.sh" "$home"
+# The scripts try spud before and after it is installed. Theirs is a bare one:
+# the app's is only valid inside the app.
+cp "$built/spud" "$here"/scripts/{lib.sh,preinstall,postinstall} "$here/../service.plist" "$scripts"
+chmod 755 "$home" "$app" "$app/Contents" "$app/Contents"/{MacOS,Resources} "$app/Contents/MacOS/spud" \
+	"$home"/{spud-top,spud-uninstall} "$scripts"/{spud,preinstall,postinstall}
+chmod 644 "$home/lib.sh" "$app/Contents/Info.plist" "$app/Contents/Resources/icon.icns"
 
-# preinstall tries this very program before it is installed.
-cp "$home/spud" "$here"/scripts/{lib.sh,preinstall,postinstall} "$here/../service.plist" "$scripts"
-chmod 755 "$scripts"/{preinstall,postinstall}
+# sign IDENTIFIER PATH: with "-", for this Mac only, unless told as whom.
+sign() {
+	local how=(--sign -)
+	[ -z "${SIGN_PROGRAM:-}" ] || how=(--options runtime --timestamp --sign "$SIGN_PROGRAM")
+	codesign --force --identifier "$1" "${how[@]}" "$2"
+	codesign --verify --strict "$2"
+}
+sign local.spud "$app"
+sign local.spud "$scripts/spud"
+sign local.spud-top "$home/spud-top"
 
 cp "$here"/resources/*.html "$here/../../../LICENSE" "$resources"
 sed "s/VERSION/$version/" "$here/distribution.xml" >"$work/distribution.xml"
 
-pkgbuild --quiet --root "$home" --scripts "$scripts" --ownership recommended \
+# Otherwise the installer puts the app where it finds another copy of it, and
+# keeps a newer one.
+pkgbuild --quiet --analyze --root "$home" "$work/components.plist"
+for key in BundleIsRelocatable BundleIsVersionChecked; do
+	plutil -replace "0.$key" -bool false "$work/components.plist"
+done
+
+pkgbuild --quiet --root "$home" --component-plist "$work/components.plist" --scripts "$scripts" --ownership recommended \
 	--identifier local.spud.pkg --version "$version" --install-location "/Library/Application Support/spud" \
 	"$work/component.pkg"
-sign=()
-[ -z "${SIGN_PKG:-}" ] || sign=(--sign "$SIGN_PKG" --timestamp)
+signed=()
+[ -z "${SIGN_PKG:-}" ] || signed=(--sign "$SIGN_PKG" --timestamp)
 productbuild --quiet --distribution "$work/distribution.xml" --resources "$resources" \
-	--package-path "$work" ${sign[@]+"${sign[@]}"} "$work/spud.pkg"
+	--package-path "$work" ${signed[@]+"${signed[@]}"} "$work/spud.pkg"
 
 if [ -n "${NOTARY:-}" ]; then
 	xcrun notarytool submit "$work/spud.pkg" --keychain-profile "$NOTARY" --wait |

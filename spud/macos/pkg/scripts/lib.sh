@@ -19,6 +19,18 @@ home="/Library/Application Support/spud"
 links=/usr/local/bin
 programs="spud spud-top spud-uninstall"
 package=local.spud.pkg
+# The app macOS names the service after, by its identifier.
+app=local.spud
+# Login Items shows the name of its file.
+bundle="spud (SPU Daemon).app"
+
+# place NAME: where a program is in $home.
+place() {
+	case "$1" in
+	spud) echo "$home/$bundle/Contents/MacOS/spud" ;;
+	*) echo "$home/$1" ;;
+	esac
+}
 
 fail() {
 	echo "spud: $*" >&2
@@ -112,8 +124,9 @@ find_way() {
 users() {
 	{
 		user_at_screen
-		ps -axo uid=,comm= | awk -v program="$home/spud" \
-			'{ uid = $1; sub(/^ *[0-9]+ +/, ""); if ($0 == program && uid != 0) print uid }'
+		# In 0.1.0 it was not in an app yet.
+		ps -axo uid=,comm= | awk -v program="$(place spud)" -v old="$home/spud" \
+			'{ uid = $1; sub(/^ *[0-9]+ +/, ""); if (($0 == program || $0 == old) && uid != 0) print uid }'
 	} | sort -u
 }
 
@@ -142,7 +155,8 @@ start_service() {
 	remove_services
 	cp "$2" "$plist.new"
 	plutil -replace Label -string "$label" "$plist.new"
-	plutil -insert ProgramArguments.0 -string "$home/spud" "$plist.new"
+	plutil -insert ProgramArguments.0 -string "$(place spud)" "$plist.new"
+	plutil -insert AssociatedBundleIdentifiers -string "$app" "$plist.new"
 	# There is no one file that every user may write to; `spud --check` tells
 	# what is wrong.
 	plutil -remove StandardErrorPath "$plist.new"
@@ -160,7 +174,7 @@ link_programs() {
 	local name
 	mkdir -p "$links"
 	for name in $programs; do
-		ln -sfn "$home/$name" "$links/$name"
+		ln -sfn "$(place "$name")" "$links/$name"
 	done
 }
 
@@ -172,15 +186,21 @@ ours() {
 	esac
 }
 
+# The installer leaves the program of 0.1.0, which was not in an app.
+remove_old() {
+	rm -f "${home:?}/spud"
+}
+
 # Stops spud and removes all that the package put here, and nothing else.
 remove_all() {
 	local name
 	remove_services
 	for name in $programs; do
 		if ours "$name"; then rm -f "${links:?}/${name:?}"; fi
-		rm -f "${home:?}/${name:?}"
 	done
-	rm -f "${home:?}/lib.sh"
+	remove_old
+	rm -rf "${home:?}/${bundle:?}"
+	rm -f "${home:?}/spud-top" "${home:?}/spud-uninstall" "${home:?}/lib.sh"
 	# Stays if somebody put something else in it.
 	rmdir "$home" 2>/dev/null || true
 	pkgutil --forget "$package" >/dev/null 2>&1 || true

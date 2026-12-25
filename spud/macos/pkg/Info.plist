@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- This app holds the daemon only so that macOS lists it by its file's name,
+     under Login Items. For a bare program it shows who signed it. build.sh fills
+     in the versions. -->
+<plist version="1.0">
+<dict>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.spud</string>
+	<key>CFBundleName</key>
+	<string>spud (SPU Daemon)</string>
+	<key>CFBundleDisplayName</key>
+	<string>spud (SPU Daemon)</string>
+	<key>CFBundleExecutable</key>
+	<string>spud</string>
+	<key>CFBundleIconFile</key>
+	<string>icon</string>
+	<key>CFBundleShortVersionString</key>
+	<string></string>
+	<key>CFBundleVersion</key>
+	<string></string>
+	<key>LSMinimumSystemVersion</key>
+	<string>11.0</string>
+	<!-- No window and no icon in the Dock. -->
+	<key>LSBackgroundOnly</key>
+	<true/>
+</dict>
+</plist>

@@ -40,6 +40,10 @@ works, `spud` runs as the user, from every login on. If it takes root, it tries
 again as root, and `spud` runs as root; its clients then need `sudo`. If nobody
 can read the sensors, nothing is installed. `sudo spud-uninstall` removes it all.
 
+The package has the daemon in a small app without a window, "spud (SPU Daemon)".
+That way System Settings lists it by that name under Login Items, and not by the
+name of whoever signed it.
+
 The installer itself asks for an administrator, because it installs for the
 whole Mac. It does not go over a `make install`: run `make uninstall` first.
 

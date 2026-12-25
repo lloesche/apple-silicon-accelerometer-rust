@@ -37,9 +37,10 @@ yes_no() {
 
 # Puts the files where the installer would.
 unpack() {
-	mkdir -p "$agents" "$daemons" "$home"
+	mkdir -p "$agents" "$daemons" "$(dirname "$(place spud)")"
 	cp "$spud" "$home/spud.new"
-	mv -f "$home/spud.new" "$home/spud"
+	mv -f "$home/spud.new" "$(place spud)"
+	cp "$macos/pkg/Info.plist" "$home/$bundle/Contents"
 	cp "$macos/pkg/scripts/lib.sh" "$macos/pkg/spud-uninstall" "$home"
 	cp "$spud" "$home/spud-top"
 }
@@ -79,6 +80,7 @@ is "nobody is logged in" "$( (user_at_screen() { :; }; find_way any) 2>&1 || tru
 echo "       names that are taken:"
 unpack
 link_programs
+is "every name leads to a program" "$(for name in $programs; do [ -x "$links/$name" ] || echo "$name"; done)" ""
 is "its own earlier installation is no obstacle" "$(refuse_others 2>&1 && echo fine)" fine
 ln -sfn /somewhere/else "$links/spud-top"
 is "another program is left alone" "$( (refuse_others) 2>&1 || true)" \
@@ -86,15 +88,24 @@ is "another program is left alone" "$( (refuse_others) 2>&1 || true)" \
 
 if [ "$here_works" = works ]; then
 	echo "       as a login service:"
+	# As 0.1.0 left it: the program not in an app.
+	cp "$spud" "$home/spud"
+	(place() { echo "$home/$1"; }; start_service agent "$macos/service.plist")
+	is "0.1.0 runs" "$(ps -axo comm= | grep -cxF "$home/spud")" 1
 	start_service agent "$macos/service.plist"
+	remove_old
+	is "an update stops 0.1.0" "$(ps -axo comm= | grep -cxF "$home/spud")" 0
+	is "and removes its program" "$(yes_no [ -e "$home/spud" ])" no
 	is "it runs" "$(yes_no running "$me" "$label")" yes
 	first="$(launchctl print "$me/$label" | sed -n 's/^[[:space:]]*pid = //p')"
-	is "it is found by its program" "$(ps -axo pid=,comm= | grep -cF "$home/spud")" 1
+	is "it is found by its program" "$(ps -axo comm= | grep -cxF "$(place spud)")" 1
 	unpack
 	start_service agent "$macos/service.plist"
 	second="$(launchctl print "$me/$label" | sed -n 's/^[[:space:]]*pid = //p')"
 	is "an update starts the new one" "$(yes_no [ "$first" != "$second" ])" yes
-	is "only one runs" "$(ps -axo pid=,comm= | grep -cF "$home/spud")" 1
+	is "only one runs" "$(ps -axo comm= | grep -cxF "$(place spud)")" 1
+	is "macOS is told the app's name" "$(plutil -extract AssociatedBundleIdentifiers raw "$agents/$label.plist")" \
+		"$(plutil -extract CFBundleIdentifier raw "$home/$bundle/Contents/Info.plist")"
 	is "its file is right" "$(plutil -lint -s "$agents/$label.plist" && echo fine)" fine
 else
 	echo "       as a login service: not tried, the sensors cannot be read here"
@@ -118,6 +129,7 @@ unload "$me" "$label"
 
 echo "       removing:"
 echo mine >"$work/bin/other"
+cp "$spud" "$home/spud"
 remove_all
 is "the service is gone" "$(yes_no loaded "$me" "$label")" no
 is "its files are gone" "$(ls -d "$home" "$agents"/* "$daemons"/* 2>/dev/null || true)" ""
